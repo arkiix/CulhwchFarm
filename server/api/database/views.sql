@@ -1,12 +1,3 @@
-create or replace view v_get_queue_flags
-as
-select f.flag_id, f.flag
-from t_flags f
-left join t_flag_submits fs
-	on f.flag_id = fs.flag_id
-where fs.submit_id is null;
-
-
 create or replace view v_flags
 as
 select f.flag,

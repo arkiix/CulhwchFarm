@@ -63,16 +63,16 @@ async def add_team(request: web.Request):
     pool = request.app['pool']
     created_teams = []
 
-    async with pool.acquire() as conn:
-        for team in teams:
-            try:
-                sq = '''insert into t_teams (team_name, team_ip)
-                        values ($1, $2)
-                        returning team_id, team_name, team_ip;'''
+    sq = '''insert into t_teams (team_name, team_ip)
+            values ($1, $2)
+            returning team_id, team_name, team_ip;'''
 
+    try:
+        async with pool.acquire() as conn, conn.transaction():
+            for team in teams:
                 created_teams.append(await conn.fetchrow(sq, team.team_name, team.team_ip))
-            except asyncpg.exceptions.UniqueViolationError:
-                raise exceptions.TeamExists
+    except asyncpg.exceptions.UniqueViolationError:
+        raise exceptions.TeamExists
 
     return web.json_response(
         {

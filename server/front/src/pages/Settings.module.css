@@ -1,129 +1,289 @@
-.settings__body {
-    width: 877px;
-    height: 855px;
-    background: #C16767;
+.settings__form {
+    display: grid;
+    grid-template:
+        'game validators' minmax(0, 1fr)
+        'game app' auto
+        'update update' auto
+        / minmax(0, 3fr) minmax(0, 2fr);
+    gap: 24px;
+    width: min(1600px, calc(100% - 32px));
+    margin-inline: auto;
+}
+
+.settings__panel {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 0;
+    padding: 20px 30px 24px;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    scroll-padding-block: 20px 24px;
+    background: var(--panel-background);
     border-radius: 15px;
-    margin: 0 auto;
-    margin-top: 17px;
-    box-shadow: 0px 4px 8px 3px rgb(0 0 0 / 25%);
-    padding-top: 15px;
+    box-shadow: 0 4px 8px 3px rgb(0 0 0 / 25%);
+    color: var(--panel-text);
+    font-family: 'Montserrat', sans-serif;
 }
 
-.global__settings {
-    margin: 0 42px;
-    height: 770px;
-    padding-bottom: 25px;
-    overflow-y: auto;
-    overflow-x: hidden;
+.game {
+    grid-area: game;
+    display: flex;
+    flex-direction: column;
 }
 
-.settings__body h1 {
+.game > * {
+    flex-shrink: 0;
+}
+
+.validators {
+    grid-area: validators;
+}
+
+.app {
+    grid-area: app;
+    max-height: 435px;
+}
+
+.settings__input {
+    display: block;
+    min-width: 0;
+    margin-bottom: 24px;
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.settings__input :is(input, select) {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: 47px;
+    margin-top: 6px;
+    border: 0;
+    border-radius: 15px;
+}
+
+.settings__input input {
+    padding: 0 8px;
+    font: 600 24px 'Montserrat', sans-serif;
+}
+
+.settings__panel select {
+    color: var(--field-text);
+}
+
+.settings__row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0 16px;
+    align-items: end;
+}
+
+.game h2 {
+    margin-bottom: 16px;
+}
+
+.protocol__placeholder {
+    display: grid;
+    place-items: center;
+    flex-grow: 1;
+    min-height: 100px;
+    box-sizing: border-box;
+    padding: 16px;
+    border-radius: 15px;
+    background: var(--field-background);
+    color: var(--field-text);
+    font: 600 16px 'Montserrat', sans-serif;
     text-align: center;
-    margin-top: 20px;
 }
 
-.settings__validator {
-    margin-top: 25px;
+.settings__panel > h1 {
+    margin-bottom: 24px;
+}
+
+.settings__validator + .settings__validator {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--divider);
 }
 
 .settings__validator__header {
     display: flex;
-    width: 96%;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    font-size: 24px;
+    font-weight: 700;
 }
 
 .settings__validator__header input {
-    height: 30px;
+    flex-shrink: 0;
     width: 30px;
-    margin-left: auto;
-}
-
-.settings__input {
-    font-family: 'Montserrat';
-    font-style: normal;
-    font-weight: 600;
-    font-size: 16px;
-    margin-bottom: 24px;
-    margin-top: 13px;
-    color: #fff;
-    width: 96%;
-}
-
-.settings__input h2 {
-    margin-bottom: 4px;
-}
-
-.settings__input input, .sploit__settings input {
-    display: block;
-    width: calc(100% - 8px);
-    height: 47px;
-    border-radius: 15px;
-    border: none;
-    font-family: 'Montserrat';
-    font-weight: 600;
-    font-size: 24px;
-    padding-left: 8px;
-}
-
-.flex__input {
-    display: flex;
-    height: 100px;
-}
-
-.file__upload__input {
-    width: 70%;
-    margin-right: 0;
-    margin-top: 22px;
-}
-
-.flex__input .settings__input input {
-    width: 80%;
-}
-
-.settings__body button {
-    height: 47px;
-    width: 200px;
-    color: #C16767;
-    background: #fff;
-    border: 0;
-    border-radius: 15px;
-    cursor: pointer;
-    font-family: 'Montserrat';
-    font-weight: 600;
-    font-size: 24px;
-	transition: all 0.2s ease;
-    display: block;
-    margin: 0 auto;
-    margin-top: 7px;
-}
-
-.settings__body button:hover {
-    background: transparent;
-    border: 3px solid #fff;
-    color: #fff;
-}
-
-.global__settings button {
-    width: 96%;
+    height: 30px;
     margin: 0;
-    margin-top: 25px;
 }
 
-input::file-selector-button {
-    font-weight: bold;
-    color: #C16767;
-    background: #fff;
-    border: none;
-    width: 40%;
-    height: 47px;
-    border-radius: 15px;
-    padding-left: 8px;
+.settings__script_version {
+    font-size: 16px;
+    font-weight: 500;
 }
 
-form .button__loading {
+@supports (appearance: base-select) {
+    .settings__input .protocol__select {
+        appearance: base-select;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 .8em;
+        background: linear-gradient(var(--field-background), var(--field-gradient-end));
+    }
+
+    .protocol__select::picker(select) {
+        appearance: base-select;
+        border: 1px solid var(--field-gradient-end);
+        border-radius: 12px;
+        color: var(--field-text);
+        background: var(--field-background);
+        box-shadow: 0 4px 12px rgb(0 0 0 / 20%);
+    }
+
+    .protocol__select::picker-icon {
+        color: var(--accent);
+    }
+
+    .protocol__select option {
+        padding: 8px 12px;
+        font-weight: 600;
+    }
+
+    .protocol__select option:is(:hover, :focus-visible) {
+        background: var(--field-gradient-end);
+    }
+
+    .settings__input .protocol__button,
+    .settings__input .protocol__button:hover {
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+        padding: 0;
+        border: 0;
+        color: inherit;
+        background: transparent;
+        font: inherit;
+        text-align: left;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .protocol__select .settings__script_version {
+        opacity: .8;
+    }
+}
+
+.settings__validator .settings__input {
+    margin: 16px 0 0;
+}
+
+.app__actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--divider);
+}
+
+.theme__setting,
+.log_limit__label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.theme__setting select {
+    width: min(200px, 60%);
+}
+
+.log_limit__label output {
+    white-space: nowrap;
+}
+
+input.log_limit__slider[type='range'],
+:global(:root[data-theme='dark']) input.log_limit__slider[type='range'] {
+    display: block;
+    width: 100%;
+    height: 28px;
+    margin: 4px 0 12px;
+    padding: 0;
     background: transparent;
-    border: 3px solid #fff;
+    accent-color: var(--panel-text);
+    outline: none;
+    box-shadow: none;
+    cursor: pointer;
 }
 
-.settings__select {
-    color: #000;
+.settings__form button {
+    min-height: 48px;
+    padding: 0 16px;
+    border: 3px solid transparent;
+    border-radius: 15px;
+    background: var(--action-background);
+    color: var(--accent);
+    font: 600 20px 'Montserrat', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.settings__form .update {
+    grid-area: update;
+    justify-self: center;
+    width: min(200px, 100%);
+    height: 48px;
+    font-size: 24px;
+    box-shadow: 0 4px 8px 3px rgba(0, 0, 0, 0.25);
+}
+
+.settings__panel button:hover,
+.settings__panel button.button__loading {
+    border-color: var(--panel-text);
+    background: transparent;
+    color: var(--panel-text);
+}
+
+.settings__form .update:hover,
+.settings__form .update.button__loading {
+    border-color: var(--accent);
+    background: var(--panel-background);
+    color: var(--panel-text);
+}
+
+.clear__dialog p {
+    margin: 12px 0 24px;
+    font-size: 16px;
+}
+
+@media (max-width: 1230px) {
+    .settings__row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 900px) {
+    .settings__form {
+        grid-template:
+            'game' minmax(0, 1fr)
+            'validators' fit-content(220px)
+            'app' fit-content(300px)
+            'update' auto
+            / minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 480px) {
+    .settings__panel {
+        padding: 16px;
+    }
 }

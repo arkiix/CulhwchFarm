@@ -1,5 +1,5 @@
 .login {
-    background: rgba(14, 14, 14, 0.75);
+    background: var(--header-background);
     width: 536px;
     height: 310px;
     border-radius: 25px;
@@ -11,7 +11,7 @@
     padding-top: 18px;
     margin-bottom: 48px;
     text-align: center;
-    color: #C16767;
+    color: var(--accent);
     font-family: 'Montserrat';
     font-style: normal;
     font-weight: 700;
@@ -57,6 +57,11 @@
 
 .login__form__button:hover {
     background: transparent;
-    color: #C16767;
-    border: 2px solid #C16767;
+    color: var(--accent);
+    border: 2px solid var(--accent);
+}
+
+:global([data-theme='dark']) .login__form__button:not(:hover) {
+    background: var(--action-background);
+    color: var(--accent);
 }

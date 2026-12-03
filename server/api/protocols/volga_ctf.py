@@ -1,5 +1,5 @@
-# params: SYSTEM_HOST, INFO_FLAG_LIMIT, SUBMIT_FLAG_LIMIT, TIMEZONE
 import datetime
+from dataclasses import dataclass
 from enum import Enum
 from itertools import chain
 
@@ -8,6 +8,15 @@ import requests
 import pytz
 
 from models import FlagStatus, FlagSubmit, Flag
+from script_params import ScriptParams
+
+
+@dataclass
+class Params(ScriptParams):
+    SYSTEM_HOST: str
+    INFO_FLAG_LIMIT: int
+    SUBMIT_FLAG_LIMIT: int
+    TIMEZONE: str
 
 
 class ChecksystemResult(Enum):
@@ -57,10 +66,6 @@ RESPONSES = {
 }
 
 
-def my_handler(request, exception):
-    print(f'{request.url}: {exception}')
-
-
 class API:
     def __init__(self, host: str, timezone: str, version='v1'):
         self.api_base = f'{host}/api/flag/{version}'
@@ -81,7 +86,7 @@ class API:
 
         try:
             respcode = GetInfoResult[response.text]
-        except:  # noqa
+        except KeyError:
             respcode = GetInfoResult.ERROR_UNKNOWN
 
         if respcode == GetInfoResult.ERROR_RATELIMIT:
@@ -101,7 +106,7 @@ class API:
     def parse_flag_submit_response(flag: str, response):
         try:
             result_code = ChecksystemResult[response.text]
-        except:  # noqa
+        except KeyError:
             result_code = ChecksystemResult.ERROR_UNKNOWN
 
         for status, possible_codes in RESPONSES.items():
@@ -120,11 +125,11 @@ class API:
         return map(self.parse_flag_submit_response, flags, responses)
 
 
-def submit_flags(flags: list[Flag], config):
-    api = API(host=config['SYSTEM_HOST'], timezone=config['TIMEZONE'])
+def submit_flags(flags: list[Flag], config: Params):
+    api = API(host=config.SYSTEM_HOST, timezone=config.TIMEZONE)
 
-    info_rate = int(config['INFO_FLAG_LIMIT'])
-    submit_rate = int(config['SUBMIT_FLAG_LIMIT'])
+    info_rate = config.INFO_FLAG_LIMIT
+    submit_rate = config.SUBMIT_FLAG_LIMIT
 
     flags = list(map(lambda flag: flag.flag, flags))
 

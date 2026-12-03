@@ -1,7 +1,15 @@
-# params: SYSTEM_HOST, SYSTEM_PORT
 import socket
+from dataclasses import dataclass
 
 from models import FlagSubmit, FlagStatus, Flag
+from script_log import log
+from script_params import ScriptParams
+
+
+@dataclass
+class Params(ScriptParams):
+    SYSTEM_HOST: str
+    SYSTEM_PORT: int
 
 
 RESPONSES = {
@@ -37,8 +45,8 @@ def recvall(sock):
     return b''.join(chunks)
 
 
-def submit_flags(flags: list[Flag], config):
-    sock = socket.create_connection((config['SYSTEM_HOST'], int(config['SYSTEM_PORT'])), READ_TIMEOUT)
+def submit_flags(flags: list[Flag], config: Params):
+    sock = socket.create_connection((config.SYSTEM_HOST, config.SYSTEM_PORT), READ_TIMEOUT)
 
     greeting = recvall(sock)
     if b'Enter your flags' not in greeting:
@@ -65,7 +73,7 @@ def submit_flags(flags: list[Flag], config):
 
             if response not in unknown_responses:
                 unknown_responses.add(response)
-                print(f'Unknown checksystem response (flag will be resent): {response}')
+                log.warning('Unknown checksystem response. Flag will be retried')
 
         yield FlagSubmit(item.flag, found_status, response)
 

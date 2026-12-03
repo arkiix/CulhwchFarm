@@ -1,6 +1,6 @@
 from aiohttp import web
 
-from handlers import authorization, flags, teams, settings, sploits, client
+from handlers import authorization, client, flags, logs, settings, sploits, teams
 
 
 async def healthcheck(_):
@@ -11,6 +11,8 @@ ROUTES = (
     web.route('get', '/api/healthcheck', healthcheck),
 
     web.route('post', '/api/auth/login', authorization.login),
+    web.route('get', '/api/logs', logs.get_logs),
+    web.route('delete', '/api/logs', logs.clear_logs),
 
     web.route('get', '/api/flags', flags.get_flags),
     web.route('post', '/api/flags', flags.submit_flags),
@@ -18,6 +20,7 @@ ROUTES = (
 
     web.route('get', '/api/flags/get_info', flags.get_info),
     web.route('post', '/api/flags/manual', flags.manual_submit_flag),
+    web.route('post', '/api/flags/manual/preview', flags.preview_manual_flags),
 
     web.route('get', '/api/teams', teams.get_teams),
     web.route('post', '/api/teams', teams.add_team),

@@ -1,0 +1,4 @@
+.git
+**/__pycache__
+server/front/node_modules
+server/front/build

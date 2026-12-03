@@ -5,9 +5,11 @@ ENV PYTHONUNBUFFERED=1
 
 WORKDIR /app
 
-COPY api ./
-
-RUN pip install -r requirements.txt
-
 RUN apt-get -y update && \
     apt-get -y install curl
+
+COPY server/api/requirements.txt ./
+RUN pip install -r requirements.txt
+
+COPY server/api/ ./
+COPY client/start_sploit.py ./client_template.py

@@ -1,16 +1,12 @@
-.teams {
-    margin-top: 17px;
-    width: auto;
-}
-
 .teams__container {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 24px;
 }
 
 .teams__table {
-    width: auto;
-    height: 870px;
-    margin-right: 23px;
+    margin: 0;
     box-shadow: 0px 4px 8px 3px rgba(0, 0, 0, 0.25);
 }
 
@@ -30,7 +26,7 @@
 }
 
 .delete__team__button_all svg path {
-    fill: #C16767;
+    fill: var(--accent);
 }
 
 .delete__team__button {
@@ -46,26 +42,32 @@
     text-align: right;
 }
 
-.team__add {
-    width: 639px;
-    height: 423px;
-    background: #C16767;
+.team__windows {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) 423px auto;
+    gap: 24px;
+}
+
+.team__add,
+.team__generate {
+    background: var(--panel-background);
     border-radius: 15px;
-    margin-bottom: 24px;
     box-shadow: 0px 4px 8px 3px rgba(0, 0, 0, 0.25);
 }
 
 .team__generate {
-    width: 639px;
-    height: 423px;
-    background: #C16767;
-    border-radius: 15px;
-    box-shadow: 0px 4px 8px 3px rgba(0, 0, 0, 0.25);
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 24px;
+    overflow: auto;
 }
 
-.team__generate p {
-    margin-left: 30px;
-    margin-top: 60px;
+.team__generate > * {
+    flex-shrink: 0;
+}
+
+.team__generate > p {
+    margin: auto 30px 0;
 }
 
 .team__add__header {
@@ -82,8 +84,8 @@
     font-weight: 600;
     font-size: 32px;
     margin-left: auto;
-    color: #C16767;
-    background: #fff;
+    color: var(--accent);
+    background: var(--action-background);
     border-radius: 15px;
     border: 0;
     cursor: pointer;
@@ -92,17 +94,20 @@
 
 .team__add__header .button__loading {
     background: transparent;
-    border: 3px solid #fff;
+    border: 3px solid var(--panel-text);
 }
 
 .team__add__header button:hover {
-    color: #fff;
-    border: 3px solid #fff;
+    color: var(--panel-text);
+    border: 3px solid var(--panel-text);
     background: transparent;
 }
 
 .team__add__row {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 30px;
+    margin-inline: 30px;
 }
 
 .team__add__input, .team__add__input_r {
@@ -112,7 +117,11 @@
     font-size: 16px;
     margin-left: 30px;
     margin-bottom: 24px;
-    color: #fff;
+    color: var(--panel-text);
+}
+
+.team__add__row > div {
+    margin-left: 0;
 }
 
 .team__windows h2 {
@@ -131,6 +140,7 @@
     padding-left: 8px;
 }
 
-.team__add__input_r input {
-    width: 184px;
+.team__add__row input {
+    box-sizing: border-box;
+    width: 100%;
 }

@@ -73,6 +73,8 @@ analyze t_sploits;
 create table t_protocols (
 	protocol_id serial2,
 	protocol_name varchar(100) not null,
+	script_hash text not null,
+	updated_at timestamptz not null default now(),
 	constraint pk_protocol_id primary key (protocol_id),
 	constraint un_protocol_name unique (protocol_name)
 );
@@ -91,6 +93,8 @@ create table t_validators (
 	validator_id serial2,
 	validator_name varchar(100) not null,
 	validator_is_active bool not null default false,
+	script_hash text not null,
+	updated_at timestamptz not null default now(),
 	constraint pk_validator_id primary key (validator_id),
 	constraint un_validator_name unique (validator_name)
 );
@@ -111,10 +115,37 @@ create table t_settings (
 	submit_flag_limit int,
 	submit_period int,
 	flag_lifetime int,
-	round_length int
+	round_length int,
+	logs_max_mib int not null default 256 check (logs_max_mib between 16 and 4096)
 );
 
 insert into t_settings (regex_flag_format, system_protocol_id, submit_flag_limit, submit_period, flag_lifetime, round_length)
 values ('[A-Z0-9]{31}=', 0, 100, 10, 300, 120);
 
 analyze t_settings;
+
+
+create table t_logs (
+    log_id bigint generated always as identity primary key,
+    event_id uuid not null unique,
+    created_at timestamptz not null,
+    category text not null,
+    level text not null,
+    source text not null,
+    message text not null,
+    traceback text,
+    size_bytes int generated always as (
+        32 + octet_length(category) + octet_length(level) + octet_length(source)
+        + octet_length(message) + coalesce(octet_length(traceback), 0)
+    ) stored
+) with (autovacuum_vacuum_scale_factor = 0.02);
+
+create index ix_logs_category_id on t_logs (category, log_id);
+
+create table t_log_state (
+    singleton boolean primary key default true check (singleton),
+    size_bytes bigint not null default 0,
+    cleared_at timestamptz not null default '-infinity'
+);
+
+insert into t_log_state default values;

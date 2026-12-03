@@ -1,10 +1,17 @@
-# params: SYSTEM_HOST
 from collections.abc import Iterator
+from dataclasses import dataclass
 
 import jwt
 import aiohttp
 
 from models import Flag
+from script_log import log
+from script_params import ScriptParams
+
+
+@dataclass
+class Params(ScriptParams):
+    SYSTEM_HOST: str
 
 
 API_PREFIX = 'api/capsule/v1'
@@ -28,14 +35,11 @@ def decode(key, capsule):
     )
 
 
-async def validate_flags(flags: Iterator[Flag], app, config: dict) -> Iterator[Flag]:
-    host = config.get('SYSTEM_HOST')
-    assert host, 'SYSTEM_HOST parameter is not set'
-
+async def validate_flags(flags: Iterator[Flag], app, config: Params) -> Iterator[Flag]:
     key = app.get('SYSTEM_SERVER_KEY', None)
 
     if not key:
-        key = await get_public_key(host)
+        key = await get_public_key(config.SYSTEM_HOST)
         app['SYSTEM_SERVER_KEY'] = key
 
     for flag_obj in flags:
@@ -54,6 +58,6 @@ async def validate_flags(flags: Iterator[Flag], app, config: dict) -> Iterator[F
         except jwt.exceptions.InvalidSignatureError:
             continue
 
-        except Exception as e:
-            print(f'[Warning] Validate flag exception: {e}')
+        except Exception:
+            log.warning('Could not decode flag capsule', exc_info=True)
             continue

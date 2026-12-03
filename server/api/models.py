@@ -44,6 +44,7 @@ class Settings:
     submit_period: int
     flag_lifetime: int
     round_length: int
+    logs_max_mib: int
 
 
 @dataclass

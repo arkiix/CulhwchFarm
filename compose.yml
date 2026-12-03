@@ -11,14 +11,16 @@ services:
         condition: service_healthy
   api:
     build: 
-      context: ./server
-      dockerfile: ./docker/api/Dockerfile
+      context: .
+      dockerfile: ./server/docker/api/Dockerfile
     command: python app.py
     environment:
       SERVER_PASSWORD: '893'
+      LOG_SPOOL_DIR: /var/lib/culhwch/log-buffer
     volumes:
       - ./server/api/protocols:/app/protocols
       - ./server/api/validators:/app/validators
+      - log-buffer:/var/lib/culhwch/log-buffer
     restart: unless-stopped
     healthcheck:
       test: curl --fail http://localhost:3000/api/healthcheck || exit 1
@@ -29,7 +31,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-  
+
   postgres:
     image: postgres:15.1-alpine
     restart: unless-stopped
@@ -45,3 +47,6 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+
+volumes:
+  log-buffer:

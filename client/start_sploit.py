@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
 
+# Filled by the server when this client is downloaded from the web interface.
+# None keeps the built-in defaults; command-line options take precedence.
+TEMPLATE_SERVER_URL = None
+TEMPLATE_SERVER_PASSWORD = None
+TEMPLATE_ROUND_LENGTH = None
+
 import argparse
 import binascii
 import itertools
@@ -92,9 +98,11 @@ def parse_args():
 
     parser.add_argument('sploit',
                         help="Sploit executable (should take a victim's host as the first argument)")
-    parser.add_argument('--server-url', metavar='URL', default='http://localhost:8893',
+    parser.add_argument('--server-url', metavar='URL',
+                        default=TEMPLATE_SERVER_URL if TEMPLATE_SERVER_URL is not None else 'http://localhost:8893',
                         help='Server URL')
-    parser.add_argument('--server-pass', metavar='PASS', default='893',
+    parser.add_argument('--server-pass', metavar='PASS',
+                        default=TEMPLATE_SERVER_PASSWORD if TEMPLATE_SERVER_PASSWORD is not None else '893',
                         help='Server password')
     parser.add_argument('--interpreter', metavar='COMMAND',
                         help='Explicitly specify sploit interpreter (use on Windows, which doesn\'t '
@@ -104,7 +112,8 @@ def parse_args():
                         help='Maximal number of concurrent sploit instances. '
                              'Too little value will make time limits for sploits smaller, '
                              'too big will eat all RAM on your computer')
-    parser.add_argument('--attack-period', metavar='N', type=float, default=55,
+    parser.add_argument('--attack-period', metavar='N', type=float,
+                        default=TEMPLATE_ROUND_LENGTH if TEMPLATE_ROUND_LENGTH is not None else 55,
                         help='Rerun the sploit on all teams each N seconds '
                              'Too little value will make time limits for sploits smaller, '
                              'too big will miss flags from some rounds')

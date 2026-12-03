@@ -1,7 +1,15 @@
-# params: SYSTEM_HOST, SYSTEM_PORT, TEAM_TOKEN
 import socket
+from dataclasses import dataclass
 
 from models import FlagSubmit, FlagStatus, Flag
+from script_params import ScriptParams
+
+
+@dataclass
+class Params(ScriptParams):
+    SYSTEM_HOST: str
+    SYSTEM_PORT: int
+    TEAM_TOKEN: str
 
 
 RESPONSES = {
@@ -36,16 +44,15 @@ def recvall(sock):
     return b''.join(chunks)
 
 
-def submit_flags(flags: list[Flag], config):
-    sock = socket.create_connection((config.get('SYSTEM_HOST'), int(config.get('SYSTEM_PORT'))),
-                                    READ_TIMEOUT)
+def submit_flags(flags: list[Flag], config: Params):
+    sock = socket.create_connection((config.SYSTEM_HOST, config.SYSTEM_PORT), READ_TIMEOUT)
 
     greeting = recvall(sock)
 
     if b'Welcome' not in greeting:
         raise Exception('Checksystem does not greet us: {}'.format(greeting))
 
-    sock.sendall(config.get('TEAM_TOKEN').encode() + b'\n')
+    sock.sendall(config.TEAM_TOKEN.encode() + b'\n')
     invite = recvall(sock)
 
     if b'enter your flags' not in invite:

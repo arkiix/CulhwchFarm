@@ -6,10 +6,15 @@ export interface IProtocolParam {
     protocol_param_id: number;
     protocol_id: number;
     protocol_param_name: string;
-    protocol_param_value: string;
+    protocol_param_value: string | null;
 }
 
-export interface IProtocol {
+export interface IScriptVersion {
+    script_hash: string;
+    updated_at: string;
+}
+
+export interface IProtocol extends IScriptVersion {
 	protocol_id: number;
     protocol_name: string;
 }
@@ -18,10 +23,10 @@ export interface IValidatorParam {
     validator_param_id: number;
     validator_id: number;
     validator_param_name: string;
-    validator_param_value: string;
+    validator_param_value: string | null;
 }
 
-export interface IValidator {
+export interface IValidator extends IScriptVersion {
 	validator_id: number;
     validator_name: string;
     validator_is_active: boolean;
@@ -35,6 +40,7 @@ export interface ISettings extends IObjectKeys {
     submit_period: number;
     flag_lifetime: number;
     round_length: number;
+    logs_max_mib: number;
 }
 
 export interface IGetSettings {
@@ -42,7 +48,8 @@ export interface IGetSettings {
     settings: ISettings;    
 }
 
-export interface IParamValues extends IObjectKeys {
+export interface IParamValues {
+    [key: string]: string | null;
 }
 
 export interface IGetProtocolParams {
