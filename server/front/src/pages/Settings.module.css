@@ -96,6 +96,10 @@
     text-align: center;
 }
 
+.protocol__placeholder:not([role='status']) {
+    color: color-mix(in srgb, var(--field-text) 65%, var(--field-background));
+}
+
 .settings__panel > h1 {
     margin-bottom: 24px;
 }

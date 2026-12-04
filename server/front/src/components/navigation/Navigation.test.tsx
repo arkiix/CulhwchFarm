@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import App from '../../App';
 import { StoreContext } from '../..';
@@ -42,15 +42,14 @@ test('switching tabs keeps the header and logo mounted', () => {
     expect(currentPath.textContent).toBe('/teams/');
     expect(screen.getByRole('link', { current: 'page' }).textContent).toBe('Teams');
     const header = screen.getByRole('banner');
-    const logo = header.querySelector('img');
-    expect(logo).not.toBeNull();
+    const logo = within(header).getByAltText('');
 
     for (const [name, path] of [['Flags', '/'], ['Settings', '/settings'], ['Logs', '/logs'], ['Teams', '/teams']]) {
         const link = screen.getByRole('link', { name });
         expect(fireEvent.click(link)).toBe(false);
         expect(currentPath.textContent).toBe(path);
         const currentHeader = screen.getByRole('banner');
-        expect(currentHeader.querySelector('img')).toBe(logo);
+        expect(within(currentHeader).getByAltText('')).toBe(logo);
         expect(currentHeader).toBe(header);
         expect(screen.getByRole('link', { current: 'page' })).toBe(link);
     }

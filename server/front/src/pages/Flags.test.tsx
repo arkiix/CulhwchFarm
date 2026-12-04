@@ -29,7 +29,7 @@ function renderFlags() {
     return {
         text: screen.getByRole('textbox', { name: 'Manual check' }),
         submit: screen.getByRole('button', { name: 'Submit' }),
-        notices: within(screen.getByRole('log', { name: 'Notifications' })),
+        notices: screen.getByRole('log', { name: 'Notifications' }),
         post,
     };
 }
@@ -48,7 +48,7 @@ test('shows a notification and blocks submission when the text contains no match
     expect(submit.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(submit);
 
-    expect(notices.getByText(noFlagsMessage)).toBeTruthy();
+    expect(within(notices).getByText(noFlagsMessage)).toBeTruthy();
     expect(post).toHaveBeenCalledTimes(1);
     expect(post).toHaveBeenCalledWith('flags/manual/preview', { flag: 'No matches here\nor here' });
 });
@@ -68,7 +68,7 @@ test('submits the full multiline text when the preview finds flags and handles a
 
     await waitFor(() => expect(submit).toHaveProperty('disabled', false));
     fireEvent.click(submit);
-    expect(await notices.findByText(noFlagsMessage)).toBeTruthy();
+    expect(await within(notices).findByText(noFlagsMessage)).toBeTruthy();
     expect(within(submit).getByText('0 flags')).toBeTruthy();
     expect(submit.getAttribute('aria-disabled')).toBe('true');
 });

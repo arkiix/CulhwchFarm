@@ -94,7 +94,7 @@ function TeamTextDialogContent({ adding, onAdd, close }: TeamTextPreviewProps & 
                 <table className={styles.preview}>
                     <thead>
                         <tr>
-                            <th scope="col">Team</th>
+                            <th scope="col">Team ({teams?.length ?? 0})</th>
                             <th scope="col">IP</th>
                         </tr>
                     </thead>

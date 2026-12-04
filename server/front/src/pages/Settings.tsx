@@ -14,6 +14,12 @@ configure({
     enforceActions: "never",
 })
 
+const protocolPlaceholderText = {
+    loading: 'Loading protocol parameters…',
+    loaded: 'The selected protocol has no parameters.',
+    failed: 'Could not load protocol parameters.',
+};
+
 const relativeTime = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
     day: '2-digit', month: '2-digit', year: '2-digit'
@@ -122,7 +128,7 @@ function Settings() {
         }
         if (protocolId && !showProtocolParams && protocolParamsStatus === 'failed' && reportedParamsFailure.current === null) {
             reportedParamsFailure.current = protocolId;
-            notify('Could not load protocol parameters.', 'error');
+            notify(protocolPlaceholderText.failed, 'error');
         }
     }, [notify, protocolId, protocolParamsStatus, showProtocolParams]);
 
@@ -243,16 +249,16 @@ function Settings() {
                                 <input type="number" name="round_length" placeholder="120" onChange={changeSettingsData} value={settingsStore.settings.round_length} required/>
                             </label>
                         </div>
-                        {(showProtocolParams || loadingProtocolParams) && <h2>Protocol Settings</h2>}
+                        <h2>Protocol Settings</h2>
                         {showProtocolParams ? protocolParams.map((param, paramIdx) => (
                             <label className={styles.settings__input} key={param.protocol_param_id}>
                                 {param.protocol_param_name}
                                 <input type="text" name={`protocol_param_${paramIdx}`} onChange={changeParamValue} value={param.protocol_param_value ?? ''}/>
                             </label>
-                        )) : loadingProtocolParams && (
-                            <p className={styles.protocol__placeholder} role="status">
-                                Loading protocol parameters…
-                            </p>
+                        )) : (
+                            <div className={styles.protocol__placeholder} role={loadingProtocolParams ? 'status' : undefined}>
+                                {protocolId ? protocolPlaceholderText[protocolParamsStatus] : 'No protocol selected'}
+                            </div>
                         )}
                     </section>
 

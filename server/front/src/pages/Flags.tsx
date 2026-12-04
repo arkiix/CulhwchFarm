@@ -4,7 +4,7 @@ import {ReactComponent as SwitchGraphIcon} from '../assets/flags/switch_graph.sv
 import FlagsArea from "../components/flags/Area";
 import FlagsDoughnut from "../components/flags/Doughnut";
 import styles from './Flags.module.css';
-import { useContext, useEffect, useState } from 'react';
+import { useCallback, useContext, useEffect, useState } from 'react';
 import { StoreContext } from '..';
 import FlagsService from '../api/flagsService';
 import { NotificationsContext } from '../components/notifications/Notifications';
@@ -20,15 +20,17 @@ function Flags() {
     const flagCount = manualFlag ? (checkingFlags ? null : preview?.count) : 0;
     const submitBlocked = checkingFlags || flagsStore.submitFlagLoading;
 
-    useEffect(() => {
-		updatePageData();
+    const updatePageData = useCallback(() => {
+        flagsStore.getFlags();
+        flagsStore.getFlagsInfo();
+        flagsStore.getSploits();
+    }, [flagsStore]);
 
-        const interval = setInterval(() => {
-            updatePageData();
-        }, 3000);
-    
+    useEffect(() => {
+        updatePageData();
+        const interval = setInterval(updatePageData, 3000);
         return () => clearInterval(interval);
-    }, []);
+    }, [updatePageData]);
 
     useEffect(() => {
         if (!manualFlag) return;
@@ -70,12 +72,6 @@ function Flags() {
                 notify('Could not submit flags.', 'error');
             }
         }
-    }
-
-    function updatePageData () {
-        flagsStore.getFlags();
-		flagsStore.getFlagsInfo();
-		flagsStore.getSploits();
     }
 
     function changeGraph () {

@@ -120,18 +120,8 @@
     resize: none;
 }
 
-.flags__submit textarea:focus {
-    outline: none;
-    box-shadow: inset 0 4px 4px rgb(0 0 0 / 25%);
-}
-
 :global(:root[data-theme='dark']) .flags__submit textarea {
     box-shadow: inset 0 0 0 1px #967276;
-}
-
-:global(:root[data-theme='dark']) .flags__submit textarea:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
 }
 
 .flags__table {

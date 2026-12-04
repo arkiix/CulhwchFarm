@@ -14,7 +14,7 @@ function Teams() {
 
     useEffect(() => {
         teamsStore.getTeams();
-    }, []);
+    }, [teamsStore]);
 
     const [genData, setGenData] = useState(() => {
         return {

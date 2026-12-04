@@ -18,27 +18,27 @@ function renderTeams() {
     const get = jest.spyOn(api, 'get').mockResolvedValue({ data: { status: 'ok', teams: [] } });
     const post = jest.spyOn(api, 'post');
     const stores = { teamsStore: new TeamsStore() } as ContextType<typeof StoreContext>;
-    const { container } = render(
+    render(
         <StoreContext.Provider value={stores}>
             <Notifications>
                 <Teams />
             </Notifications>
         </StoreContext.Provider>
     );
-    return { container, get, post };
+    return { get, post };
 }
 
 afterEach(() => jest.resetAllMocks());
 
 test('keeps the text dialog open through a failed request and closes it after a successful retry', async () => {
-    const { container, post } = renderTeams();
+    const { post } = renderTeams();
     let rejectRequest!: (error: Error) => void;
     post.mockImplementationOnce(() => new Promise((_, reject) => {
         rejectRequest = reject;
     }));
     post.mockResolvedValueOnce({ data: { status: 'ok', teams: [owls] } });
 
-    const dialog = container.querySelector('dialog')!;
+    const dialog = screen.getByRole<HTMLDialogElement>('dialog', { hidden: true });
     dialog.showModal = () => dialog.setAttribute('open', '');
     dialog.close = () => {
         dialog.removeAttribute('open');
@@ -87,7 +87,7 @@ test('dismisses only the clicked Add Team notification and leaves it out of keyb
     expect(screen.getByRole('cell', { name: 'Owls' })).toBeTruthy();
 
     errorNotice.focus();
-    expect(document.activeElement).not.toBe(errorNotice);
+    expect(errorNotice.matches(':focus')).toBe(false);
 
     fireEvent.click(errorNotice);
     expect(notices.queryByText(errorMessage)).toBeNull();
