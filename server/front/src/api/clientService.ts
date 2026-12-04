@@ -1,5 +1,4 @@
 import api from '../http';
-import { AxiosResponse } from 'axios';
 
 export default class ClientService {
     static async get_client() {

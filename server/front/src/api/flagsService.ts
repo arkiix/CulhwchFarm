@@ -43,6 +43,10 @@ export default class FlagService {
         );
     };
 
+    static async preview_manual_flags(flag: string) {
+        return await api.post<{status: string; count: number}>('flags/manual/preview', {flag});
+    }
+
     static async delete_flags(): Promise<AxiosResponse<IDefaultAnswer>> {
         return await api.delete<IDefaultAnswer>(
             'flags'

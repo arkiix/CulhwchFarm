@@ -1,5 +1,7 @@
-import Navigation from '../components/navigation/Navigation';
+import { NotificationsContext } from '../components/notifications/Notifications';
 import {ReactComponent as DeleteButton} from '../assets/teams/delete.svg';
+import TeamTextPreview from '../components/teams/TeamTextPreview';
+import { teamRequestError } from '../components/teams/teamRequestError';
 import styles from './Teams.module.css';
 import { useContext, useEffect, useState } from 'react';
 import { StoreContext } from '..';
@@ -8,10 +10,11 @@ import { observer } from 'mobx-react-lite';
 
 function Teams() {
     const {teamsStore} = useContext(StoreContext);
+    const notify = useContext(NotificationsContext);
 
     useEffect(() => {
         teamsStore.getTeams();
-    }, []);
+    }, [teamsStore]);
 
     const [genData, setGenData] = useState(() => {
         return {
@@ -30,7 +33,6 @@ function Teams() {
     })
 
     const changeAddTeamData = (event: React.ChangeEvent<HTMLInputElement>) => {
-        event.persist()
         setAddTeamData(prev => {
             return {
                 ...prev,
@@ -40,7 +42,6 @@ function Teams() {
     };
 
     const changeGenerateTeamsData = (event: React.ChangeEvent<HTMLInputElement>) => {
-        event.persist()
         setGenData(prev => {
             return {
                 ...prev,
@@ -49,32 +50,41 @@ function Teams() {
         })
     };
 
-    function deleteTeams(e: React.MouseEvent<HTMLButtonElement>, teamId: number | null) {
-        teamsStore.deleteTeams(teamId);
+    async function generateTeams(event: React.FormEvent) {
+        event.preventDefault();
+        if (teamsStore.genTeamsLoading) return;
+
+        try {
+            const { listRefreshed } = await teamsStore.generateTeams(genData);
+            notify('Teams generated.', 'success');
+            if (!listRefreshed) notify('Could not refresh the team list.', 'error');
+        } catch (error) {
+            notify(teamRequestError(error, 'Could not generate teams.'), 'error');
+        }
     };
 
-    function generateTeams(event: React.FormEvent) {
+    async function addTeam(event: React.FormEvent) {
         event.preventDefault();
-        teamsStore.generateTeams(genData);
-    };
+        if (teamsStore.addTeamLoading) return;
 
-    function addTeam(event: React.FormEvent) {
-        event.preventDefault();
-        teamsStore.addTeam(addTeamData);
+        try {
+            await teamsStore.addTeam(addTeamData);
+            notify('Team added.', 'success');
+        } catch (error) {
+            notify(teamRequestError(error, 'Could not add team.'), 'error');
+        }
     };
 
     return (
         <>
-            <Navigation numPage={2} />
-            
-            <section id="teams" className={styles.teams}>
-                <div className={["container", styles.teams__container].join(" ")}>
+            <section id="teams">
+                <div className={`container page-container ${styles.teams__container}`}>
                     <table className={styles.teams__table}>
                         <thead>
                             <tr>
-                                <th>Team</th>
+                                <th>Team ({teamsStore.teams.length})</th>
                                 <th>IP</th>
-                                <th><button onClick={event => deleteTeams(event, null)} className={styles.delete__team__button_all}><DeleteButton /></button></th>
+                                <th><button onClick={() => teamsStore.deleteTeams(null)} className={styles.delete__team__button_all}><DeleteButton /></button></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -83,7 +93,7 @@ function Teams() {
                                     return <tr key={item.team_id.toString()}>
                                         <td>{item.team_name}</td>
                                         <td>{item.team_ip}</td>
-                                        <td><button onClick={event => deleteTeams(event, item.team_id)} className={styles.delete__team__button}><DeleteButton /></button></td>
+                                        <td><button onClick={() => teamsStore.deleteTeams(item.team_id)} className={styles.delete__team__button}><DeleteButton /></button></td>
                                     </tr>
                                 })
                             }
@@ -135,6 +145,7 @@ function Teams() {
                             </div>
                             <p>$ - template parameter</p>
                         </form>
+                        <TeamTextPreview adding={teamsStore.addTeamLoading} onAdd={teamsStore.addTeams} />
                     </div>
                 </div>
             </section>

@@ -1,0 +1,65 @@
+.openButton {
+    display: block;
+    width: 100%;
+    min-height: 64px;
+    padding: 10px 24px;
+    border: 0;
+    border-radius: 15px;
+    color: var(--accent);
+    background: var(--action-background);
+    font: 600 20px 'Montserrat', sans-serif;
+    cursor: pointer;
+    box-shadow: 0 4px 8px 3px rgba(0, 0, 0, 0.25);
+}
+
+.openButton:hover {
+    color: var(--panel-text);
+    background: var(--panel-background);
+    box-shadow: inset 0 0 0 2px var(--panel-text);
+}
+
+.dialog {
+    --dialog-width: 940px;
+}
+
+.columns {
+    --preview-height: 300px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 24px;
+    margin: 24px 0;
+}
+
+.input textarea,
+.preview {
+    box-sizing: border-box;
+    width: 100%;
+    height: var(--preview-height);
+}
+
+.input textarea {
+    display: block;
+    padding: 12px;
+    border: 0;
+    border-radius: 15px;
+    color: var(--field-text);
+    background: var(--field-background);
+    resize: none;
+}
+
+.preview {
+    border: 1px solid var(--divider);
+}
+
+.preview td {
+    padding: 0 8px;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+    .columns {
+        --preview-height: 200px;
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

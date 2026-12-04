@@ -1,91 +1,24 @@
-import os
-import logging
-import hashlib
 from itertools import chain
 
 from aiohttp import web
 
+import config
 from database import database
 
 
-async def update_app_settings(app: web.Application):
-    pool = app['pool']
-
-    app['settings'] = await database.get_settings(pool)
-
-    protocol_params = await database.get_protocols_params(
-        pool,
-        app['settings'].system_protocol_id
-    )
-    app['protocol_params'] = protocol_params
-    app['protocol_config'] = {
-        p.protocol_param_name: p.protocol_param_value
-        for p in protocol_params
-    }
-
-    app['active_validators'] = await database.get_active_validators(pool)
-
-    logging.getLogger(__name__).info('Settings updated successfully')
-
-
-async def update_scripts(pool, *script_types):
-    if not script_types:
-        script_types = ('protocols', 'validators')
-
-    for script_type in script_types:
-        scripts = filter(lambda x: '.py' in x, os.listdir(script_type))
-
-        scripts_dict = dict()
-
-        for script_name in scripts:
-            with open(f'{script_type}/{script_name}', 'r') as f:
-                lines = f.readlines()
-
-                for line in lines:
-                    if line.startswith('#') and 'params:' in line:
-                        params = list(map(lambda x: x.strip(), line.split(':')[1].split(',')))
-                        break
-                else:
-                    params = []
-
-            scripts_dict[script_name] = params
-
-        async with pool.acquire() as conn:
-            await conn.execute(f'select fn_init_{script_type}($1::jsonb);', scripts_dict)
-
-    logging.getLogger(__name__).info(f'Scripts successfully updated ({", ".join(script_types)})')
-
-
-def directory_hash(*directory_names: str) -> str:
-    hasher = hashlib.new('sha256')
-
-    files = chain(
-        *map(
-            lambda dn: map(lambda fn: f'{dn}/{fn}', os.listdir(dn)),
-            directory_names
-        )
-    )
-
-    for file in files:
-        with open(file, 'rb') as f:
-            hasher.update(f.read())
-
-    return hasher.hexdigest()
+def serialize_script(row):
+    script = dict(row)
+    script['updated_at'] = script['updated_at'].isoformat()
+    return script
 
 
 async def get_settings(request: web.Request):
-    farm_settings = request.app['settings']
-
-    script_hash = directory_hash('protocols', 'validators')
-
-    if script_hash != request.app['script_hash']:
-        await update_scripts(request.app['pool'], 'protocols', 'validators')
-        request.app['script_hash'] = script_hash
+    farm_settings = request.app['script_registry'].snapshot.settings
 
     return web.json_response(
         {
             'status': 'ok',
-            'settings': farm_settings.__dict__ if farm_settings else dict()
+            'settings': farm_settings.__dict__
         }
     )
 
@@ -93,8 +26,9 @@ async def get_settings(request: web.Request):
 async def get_protocols(request: web.Request):
     pool = request.app['pool']
 
-    sq = '''select protocol_id, protocol_name
-            from t_protocols;'''
+    sq = '''select protocol_id, protocol_name, script_hash, updated_at
+            from t_protocols
+            order by protocol_id;'''
 
     async with pool.acquire() as conn:
         protocols = await conn.fetch(sq)
@@ -102,7 +36,7 @@ async def get_protocols(request: web.Request):
     return web.json_response(
         {
             'status': 'ok',
-            'protocols': list(map(lambda p: dict(p), protocols))
+            'protocols': [serialize_script(protocol) for protocol in protocols]
         }
     )
 
@@ -114,14 +48,18 @@ async def get_validators(request: web.Request):
                 v.validator_id, 
                 v.validator_name,
                 v.validator_is_active,
+                v.script_hash,
+                v.updated_at,
                 coalesce(
-                    jsonb_agg(to_jsonb(vp)) filter(where vp.validator_param_name is not null), 
-                    '{}'::jsonb
+                    jsonb_agg(to_jsonb(vp) order by vp.validator_param_id)
+                        filter(where vp.validator_param_name is not null),
+                    '[]'::jsonb
                 ) as validator_params
             from t_validators v
             left join t_validators_params vp
                 on v.validator_id = vp.validator_id
-            group by 1, 2, 3;'''
+            group by v.validator_id
+            order by v.validator_id;'''
 
     async with pool.acquire() as conn:
         validators = await conn.fetch(sq)
@@ -129,7 +67,7 @@ async def get_validators(request: web.Request):
     return web.json_response(
         {
             'status': 'ok',
-            'validators': list(map(lambda v: dict(v), validators))
+            'validators': [serialize_script(validator) for validator in validators]
         }
     )
 
@@ -137,16 +75,26 @@ async def get_validators(request: web.Request):
 async def update_settings(request: web.Request):
     user_data = await request.json()
 
-    pool = request.app['pool']
     settings = user_data.get('settings')
     protocol_param_values = user_data.get('protocol_param_values')
     validator_settings = user_data.get('validator_settings')
 
     columns = ('regex_flag_format', 'system_protocol_id', 'submit_flag_limit', 'submit_period', 'flag_lifetime',
                'round_length')
+    if 'logs_max_mib' in settings:
+        limit = settings['logs_max_mib']
+        if type(limit) is not int or not config.LOG_MIN_MIB <= limit <= config.LOG_MAX_MIB:
+            raise web.HTTPBadRequest(reason=f'Log limit must be {config.LOG_MIN_MIB}–{config.LOG_MAX_MIB} MiB')
+        columns += ('logs_max_mib',)
     params = ', '.join(f'{c} = ${n}' for n, c in enumerate(columns, 1))
 
-    async with pool.acquire() as conn:
+    async with request.app['script_registry'].update_settings() as conn:
+        protocol_id = settings.get('system_protocol_id')
+        if protocol_id and not await conn.fetchval(
+            'select exists(select 1 from t_protocols where protocol_id = $1);', protocol_id
+        ):
+            settings['system_protocol_id'] = 0
+
         sq = f'''update t_settings
                  set {params};'''
         await conn.execute(sq, *map(lambda c: settings.get(c), columns))
@@ -171,11 +119,9 @@ async def update_settings(request: web.Request):
             sq,
             map(
                 lambda p: (p.get('validator_param_value'), p.get('validator_param_id')),
-                chain(*map(lambda v: v.get('validator_params'), validator_settings))
+                chain.from_iterable(v.get('validator_params') for v in validator_settings)
             )
         )
-
-    await update_app_settings(request.app)
 
     return web.json_response(
         {
@@ -187,8 +133,8 @@ async def update_settings(request: web.Request):
 async def get_protocols_params(request: web.Request):
     protocol_id = int(request.rel_url.query.get('protocol_id'))
 
-    pool = request.app['pool']
-    protocols = await database.get_protocols_params(pool, protocol_id)
+    async with request.app['pool'].acquire() as conn:
+        protocols = await database.get_protocols_params(conn, protocol_id)
 
     return web.json_response(
         {

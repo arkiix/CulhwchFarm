@@ -1,16 +1,23 @@
-# params: ACCEPTED, QUEUED, REJECTED
 import random
+from dataclasses import dataclass
 
 from models import FlagSubmit, FlagStatus, Flag
+from script_params import ScriptParams
 
 
-def submit_flags(flags: list[Flag], config):
-    accepted_cnt = int(config.get('ACCEPTED'))
-    queued_cnt = int(config.get('QUEUED'))
-    rejected_cnt = int(config.get('REJECTED'))
+@dataclass
+class Params(ScriptParams):
+    ACCEPTED: int
+    QUEUED: int
+    REJECTED: int
 
-    answers = [FlagStatus.ACCEPTED] * accepted_cnt + [FlagStatus.QUEUED] * queued_cnt + \
-              [FlagStatus.REJECTED] * rejected_cnt
+
+def submit_flags(flags: list[Flag], config: Params):
+    answers = (
+        [FlagStatus.ACCEPTED] * config.ACCEPTED
+        + [FlagStatus.QUEUED] * config.QUEUED
+        + [FlagStatus.REJECTED] * config.REJECTED
+    )
 
     for flag in flags:
         answer = random.choice(answers)

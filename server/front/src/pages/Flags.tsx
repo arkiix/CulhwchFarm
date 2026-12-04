@@ -1,41 +1,77 @@
+import { isAxiosError } from 'axios';
 import { observer } from 'mobx-react-lite';
 import {ReactComponent as SwitchGraphIcon} from '../assets/flags/switch_graph.svg';
-import Navigation from '../components/navigation/Navigation';
 import FlagsArea from "../components/flags/Area";
 import FlagsDoughnut from "../components/flags/Doughnut";
 import styles from './Flags.module.css';
-import { useContext, useEffect, useState } from 'react';
+import { useCallback, useContext, useEffect, useState } from 'react';
 import { StoreContext } from '..';
+import FlagsService from '../api/flagsService';
+import { NotificationsContext } from '../components/notifications/Notifications';
 
+const noFlagsMessage = 'No flags found. Check the text or the regular expression in Settings.';
 
 function Flags() {
     const {flagsStore} = useContext(StoreContext);
+    const notify = useContext(NotificationsContext);
     const [manualFlag, setManualFlag] = useState('');
+    const [preview, setPreview] = useState<{text: string; count: number | null}>();
+    const checkingFlags = Boolean(manualFlag) && preview?.text !== manualFlag;
+    const flagCount = manualFlag ? (checkingFlags ? null : preview?.count) : 0;
+    const submitBlocked = checkingFlags || flagsStore.submitFlagLoading;
+
+    const updatePageData = useCallback(() => {
+        flagsStore.getFlags();
+        flagsStore.getFlagsInfo();
+        flagsStore.getSploits();
+    }, [flagsStore]);
 
     useEffect(() => {
-		updatePageData();
-
-        const interval = setInterval(() => {
-            updatePageData();
-        }, 3000);
-    
+        updatePageData();
+        const interval = setInterval(updatePageData, 3000);
         return () => clearInterval(interval);
-    }, []);
+    }, [updatePageData]);
 
-    const changeManualFlag = (event: React.ChangeEvent<HTMLInputElement>) => {
-        event.persist();
-        setManualFlag(event.target.value);
-    };
+    useEffect(() => {
+        if (!manualFlag) return;
 
-    function submitManualFlag (event: React.FormEvent) {
+        let current = true;
+        const timeout = window.setTimeout(async () => {
+            let count = null;
+            try {
+                const response = await FlagsService.preview_manual_flags(manualFlag);
+                count = response?.data.count ?? null;
+            } catch {
+                // A failed preview still allows submission and server-side validation.
+            }
+            if (current) setPreview({text: manualFlag, count});
+        }, 180);
+
+        return () => {
+            current = false;
+            window.clearTimeout(timeout);
+        };
+    }, [manualFlag]);
+
+    async function submitManualFlag(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        flagsStore.submitFlag(manualFlag);
-    }
+        if (submitBlocked) return;
+        if (flagCount === 0) {
+            notify(noFlagsMessage, 'error');
+            return;
+        }
 
-    function updatePageData () {
-        flagsStore.getFlags();
-		flagsStore.getFlagsInfo();
-		flagsStore.getSploits();
+        try {
+            await flagsStore.submitFlag(manualFlag);
+        } catch (error) {
+            const errorCode = isAxiosError<{error_code?: string}>(error) ? error.response?.data.error_code : undefined;
+            if (errorCode === 'FlagsNotFound') {
+                setPreview(current => current?.text === manualFlag ? {text: manualFlag, count: 0} : current);
+                notify(noFlagsMessage, 'error');
+            } else {
+                notify('Could not submit flags.', 'error');
+            }
+        }
     }
 
     function changeGraph () {
@@ -51,10 +87,8 @@ function Flags() {
                                     
     return (
         <>
-            <Navigation numPage={1}/>
-            
-            <section id="flags" className={styles.flags}>
-                <div className="container">
+            <section id="flags">
+                <div className={`container page-container ${styles.flags}`}>
                     <div className={styles.flags__windows}>
                         <div className={styles.flags__info}>
                             <div className={styles.flags__info__content}>
@@ -88,11 +122,31 @@ function Flags() {
                         <form className={styles.flags__submit} onSubmit={submitManualFlag}>
                             <div className={styles.flags__submit__header}>
                                 <h1>Manual check</h1>
-                                <button type="submit" className={flagsStore.submitFlagLoading ? styles.button__loading : ''} disabled={flagsStore.submitFlagLoading}>
-                                    {flagsStore.submitFlagLoading ? <div className='button__loading__spinner'></div> : 'Submit'}
+                                <button
+                                    type="submit"
+                                    className={flagsStore.submitFlagLoading ? styles.button__loading : ''}
+                                    disabled={submitBlocked}
+                                    aria-disabled={submitBlocked || flagCount === 0}
+                                    aria-label="Submit"
+                                    aria-describedby="manual-flag-count"
+                                >
+                                    {flagsStore.submitFlagLoading
+                                        ? <span className="button__loading__spinner" />
+                                        : <span className={styles.submit__label}>Submit</span>}
+                                    <span id="manual-flag-count" className={styles.flag__count} aria-live="polite">
+                                        {flagCount ?? (checkingFlags ? '…' : '—')} flags
+                                    </span>
                                 </button>
                             </div>
-                            <input type="text" onChange={changeManualFlag} required/>
+                            <textarea
+                                aria-label="Manual check"
+                                value={manualFlag}
+                                onChange={event => {
+                                    setManualFlag(event.target.value);
+                                    setPreview(undefined);
+                                }}
+                                spellCheck={false}
+                            />
                         </form>
                     </div>
                     <table className={styles.flags__table}>

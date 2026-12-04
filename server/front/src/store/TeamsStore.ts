@@ -26,10 +26,10 @@ export default class AuthStore {
     async getTeams() {
         try {
             const response = await TeamsService.get_teams();
-            
-            if (response.data.status === 'ok') {
-                this.setTeams(response.data.teams);
-            };
+            if (response.data.status !== 'ok') return false;
+
+            this.setTeams(response.data.teams);
+            return true;
         } catch (error: any) {
             throw error.response;
         }
@@ -39,27 +39,30 @@ export default class AuthStore {
         this.setGenTeamsLoading(true);
         try {
             const response = await TeamsService.generate_teams(data);
-            
-            if (response.data.status === 'ok') {
-                this.getTeams();
-            };
-        } catch (error: any) {
-            throw error.response;
+            if (response.data.status !== 'ok') {
+                throw new Error('Could not generate teams');
+            }
+
+            const listRefreshed = await this.getTeams().catch(() => false);
+            return { listRefreshed };
         } finally {
             this.setGenTeamsLoading(false);
         }
     }
 
     async addTeam(data: IAddTeamData) {
+        return this.addTeams([data]);
+    }
+
+    async addTeams(teams: IAddTeamData[]) {
         this.setAddTeamLoading(true);
         try {
-            const response = await TeamsService.add_team(data);
+            const response = await TeamsService.add_teams(teams);
             
-            if (response.data.status === 'ok') {
-                this.teams = this.teams.concat(response.data.teams);
-            };
-        } catch (error: any) {
-            throw error.response;
+            if (response.data.status !== 'ok') {
+                throw new Error('Could not add teams');
+            }
+            this.setTeams(this.teams.concat(response.data.teams));
         } finally {
             this.setAddTeamLoading(false);
         }

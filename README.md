@@ -14,15 +14,28 @@ CulhwchFarm is a flexible and convenient Attack/Defense CTF farm. Inspired by [D
 ## Scripts
 The farm's capabilities can be customized and expanded using scripts: protocols and validators.
 
-If additional parameters need to be added to a script, the first line should contain a comment with them, for example, `# params: SYSTEM_HOST, SYSTEM_PORT`. These parameters can be configured through the web interface, and the script can retrieve them from the configuration, for example, `host = config.get('SYSTEM_HOST')`.
+To add configurable parameters, define a `Params` dataclass that extends `ScriptParams` in the protocol or validator. Fields may only be `int` or `str`. Each call receives its own copy of the saved settings in `config`, which the handler can modify for that call. See the [RuCTF protocol](./server/api/protocols/ructf_http.py) for an example.
 
-Culhwch automatically detects script changes and processes them when the settings are opened in the web interface.
+Culhwch picks up script changes automatically.
 
 ### Protocols
-[Protocols](./server/api/protocols) are used for the farm to work with the scoring system (flag submission). The protocol should implement the function `submit_flags(flags: list[Flag], config: dict)` that returns a generator.
+[Protocols](./server/api/protocols) are used for the farm to work with the scoring system (flag submission). The protocol should implement the function `submit_flags(flags: list[Flag], config)` that returns a generator.
 
 ### Validators
-[Validators](./server/api/validators) are used to filter and modify flags entering the farm. The validator should implement an asynchronous function `async def validate_flags(flags: Iterator[Flag], app, config: dict)` that returns an asynchronous generator.
+[Validators](./server/api/validators) are used to filter and modify flags entering the farm. The validator should implement an asynchronous function `async def validate_flags(flags: Iterator[Flag], app, config)` that returns an asynchronous generator.
+
+### Script logs
+
+Import `log` from `script_log` in a protocol or validator to write to the **Logs** tab.
+
+```python
+from script_log import log
+
+log.info("Response checked")
+log.warning("Response verification is unavailable")
+```
+
+Use `log.exception("Could not parse response")` inside an exception handler to include the traceback. The service adds the script category, filename, and version automatically. Unhandled script exceptions are recorded even when the script uses no logger.
 
 ## Web Interface
 ### Flags

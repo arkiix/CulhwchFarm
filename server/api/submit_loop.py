@@ -1,26 +1,19 @@
-import logging.config
-import importlib
+import logging
 import random
 import time
 from collections import defaultdict
 
 import psycopg2
 
-from models import Flag, FlagSubmit, Settings, ProtocolParam
+from models import Flag, FlagSubmit
 import config
+from script_log import log, script_context
+from scripts import ConfiguredScript
 
 
-logger = None
+logger = logging.getLogger('culhwch.submit')
+database_logger = logging.getLogger('culhwch.database')
 conn_db = None
-
-
-def get_settings() -> Settings:
-    sq = '''select regex_flag_format, system_protocol_id, submit_flag_limit, submit_period, flag_lifetime, round_length
-            from t_settings;'''
-
-    cur = conn_db.cursor()
-    cur.execute(sq)
-    return Settings(*cur.fetchall()[0])
 
 
 def get_queued_flags() -> list[Flag]:
@@ -37,40 +30,6 @@ def get_queued_flags() -> list[Flag]:
     cur.close()
 
     return [Flag(flag_id=flag[0], flag=flag[1]) for flag in flags]
-
-
-def get_protocol_name(settings: Settings) -> str | None:
-    sq = '''select protocol_name 
-            from t_protocols tp 
-            where protocol_id = %s;'''
-
-    cur = conn_db.cursor()
-    cur.execute(sq, (settings.system_protocol_id, ))
-    res = cur.fetchall()
-
-    if not res:
-        return
-
-    protocol_name = res[0][0]
-    cur.close()
-
-    return protocol_name
-
-
-def get_protocols_params(settings) -> dict:
-    sq = '''select protocol_param_id, protocol_id, protocol_param_name, protocol_param_value
-            from t_protocols_params
-            where protocol_id = %s;'''
-
-    cur = conn_db.cursor()
-    cur.execute(sq, (settings.system_protocol_id, ))
-    protocols = list(map(lambda r: ProtocolParam(*r), cur.fetchall()))
-    cur.close()
-
-    return {
-        p.protocol_param_name: p.protocol_param_value
-        for p in protocols
-    }
 
 
 def get_fair_share(groups, limit):
@@ -102,13 +61,14 @@ def get_fair_share(groups, limit):
     return result
     
 
-def submit_flags(flags, protocol_name, protocol_params) -> list[FlagSubmit]:
-    try:
-        module = importlib.import_module('protocols.' + protocol_name.split('.')[0])
-        return list(module.submit_flags(flags, protocol_params))
-
-    except Exception as e:
-        logger.exception(f'Error when working with sploit: {e}')
+def submit_flags(flags: list[Flag], protocol: ConfiguredScript) -> list[FlagSubmit] | None:
+    with script_context('protocols', protocol.name, protocol.script.content_hash):
+        try:
+            params = protocol.config_for_call()
+            log.info('Received %d flags with %r', len(flags), params)
+            return list(protocol.script.handler(flags, params))
+        except (Exception, SystemExit):
+            log.exception('Protocol failed')
 
 
 def connect_database():
@@ -120,18 +80,18 @@ def connect_database():
     )
 
 
-def run_loop():
+def run_loop(registry):
     global conn_db
     conn_db = connect_database()
 
-    logger = logging.getLogger(__name__)
     logger.info('Submit loop started')
+    unavailable_protocol = None
 
     while True:
         try:
             submit_start_time = time.time()
 
-            settings = get_settings()
+            settings = registry.snapshot.settings
 
             sq = '''insert into t_flag_submits (flag_id, status_id, response)
                     select f.flag_id, 1, 'Flag expired'
@@ -145,24 +105,35 @@ def run_loop():
             conn_db.commit()
             cur.close()
 
-            if not settings.system_protocol_id:
-                logger.info('Protocol not yet selected, skip submit iteration')
+            protocol = registry.snapshot.protocol
+            if protocol is None or protocol.params_error is not None:
+                unavailable_protocol = None
                 time.sleep(3)
                 continue
 
+            if protocol.script is None:
+                if unavailable_protocol != protocol.name:
+                    logger.warning('Selected protocol %s is unavailable', protocol.name)
+                    unavailable_protocol = protocol.name
+                time.sleep(3)
+                continue
+
+            unavailable_protocol = None
             queued_flags = get_queued_flags()
-
             if queued_flags:
-                protocol_name = get_protocol_name(settings)
-                protocol_params = get_protocols_params(settings)
-
                 grouped_flags = defaultdict(list)
                 for item in queued_flags:
                     grouped_flags[item.sploit_id, item.team_id].append(item)
 
+                snapshot = registry.snapshot
+                settings = snapshot.settings
+                protocol = snapshot.protocol
+                if protocol is None or protocol.script is None or protocol.params_error is not None:
+                    continue
+
                 flags = get_fair_share(grouped_flags.values(), settings.submit_flag_limit)
 
-                results: list[FlagSubmit] = submit_flags(flags, protocol_name, protocol_params)
+                results = submit_flags(flags, protocol)
 
                 if results:
                     rows = map(
@@ -193,21 +164,23 @@ def run_loop():
                     cur.executemany(sq, rows)
                     conn_db.commit()
                     cur.close()
+                    logger.info('Processed %d results for %d submitted flags', len(results), len(flags))
 
             submit_spent = time.time() - submit_start_time
 
             if settings.submit_period > submit_spent:
                 time.sleep(settings.submit_period - submit_spent)
 
-        except psycopg2.errors.InFailedSqlTransaction:
-            logger.exception('FailedSqlTransaction. Rollback...')
-            conn_db.rollback()
-            time.sleep(3)
-
         except psycopg2.InterfaceError:
-            logger.info('Reconnecting to the database')
+            database_logger.exception('Submit connection lost. Reconnecting')
             conn_db = connect_database()
 
-        except Exception as e:
-            logger.exception(f'Error in submit loop: {e}')
+        except psycopg2.Error:
+            database_logger.exception('Submit database operation failed')
+            if not conn_db.closed:
+                conn_db.rollback()
+            time.sleep(3)
+
+        except Exception:
+            logger.exception('Submit iteration failed')
             time.sleep(3)

@@ -32,10 +32,15 @@ function FlagsDoughnut() {
   const options = {
     responsive: true,
     maintainAspectRatio: false,
-    scaleFontColor: "#FFFFFF",
     scales: {
-      yAxis: {
-        min: 0
+      x: {
+        ticks: { color: '#fff' },
+        grid: { color: 'rgba(255, 255, 255, 0.12)' },
+      },
+      y: {
+        min: 0,
+        ticks: { color: '#fff' },
+        grid: { color: 'rgba(255, 255, 255, 0.12)' },
       }
     },
     plugins: {

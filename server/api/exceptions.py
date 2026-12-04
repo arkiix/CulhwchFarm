@@ -18,6 +18,16 @@ class ServerError(APIException):
     status_code = 500
 
 
+class ValidatorUnavailable(APIException):
+    error_code = 'ValidatorUnavailable'
+    status_code = 503
+
+
+class InvalidScriptParameters(APIException):
+    error_code = 'InvalidScriptParameters'
+    status_code = 400
+
+
 class InvalidCredentials(APIException):
     error_code = 'InvalidCredentials'
     status_code = 401
@@ -31,11 +41,6 @@ class TeamExists(APIException):
 class FlagExists(APIException):
     error_code = 'FlagExists'
     status_code = 409
-
-
-class TooManyTeams(APIException):
-    error_code = 'TooManyTeams'
-    status_code = 400
 
 
 class IpAddressInvalid(APIException):

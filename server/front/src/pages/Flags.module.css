@@ -1,11 +1,12 @@
 .flags {
-    margin-top: 17px;
-    width: auto;
+    display: flex;
+    flex-direction: column;
 }
 
 .flags__windows {
     width: 100%;
     display: flex;
+    flex-shrink: 0;
     margin-bottom: 17px;
 }
 
@@ -13,7 +14,7 @@
     display: flex;
     width: 949px;
     height: 343px;
-    background: #C16767;
+    background: var(--panel-background);
     border-radius: 15px;
     box-shadow: 0px 4px 8px 3px rgba(0, 0, 0, 0.25);
 }
@@ -35,7 +36,7 @@
     margin-left: auto;
     width: 632px;
     height: 343px;
-    background: #C16767;
+    background: var(--panel-background);
     border-radius: 15px;
     box-shadow: 0px 4px 8px 3px rgba(0, 0, 0, 0.25);
 }
@@ -46,47 +47,87 @@
 }
 
 .flags__submit__header button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     width: 148px;
     height: 48px;
     font-family: 'Montserrat';
     font-weight: 600;
     font-size: 32px;
+    line-height: 30px;
     margin-left: auto;
-    color: #C16767;
-    background: #fff;
+    color: var(--accent);
+    background: var(--action-background);
     border-radius: 15px;
-    border: 0;
+    border: 3px solid transparent;
     cursor: pointer;
 	transition: all 0.2s ease;
 }
 
 .flags__submit__header .button__loading {
     background: transparent;
-    border: 3px solid #fff;
+    color: var(--panel-text);
+    border-color: var(--panel-text);
 }
 
-.flags__submit__header button:hover {
-    color: #fff;
-    border: 3px solid #fff;
+.button__loading > :first-child {
+    box-sizing: border-box;
+    width: 24px;
+    height: 24px;
+    margin: 3px auto;
+}
+
+.flags__submit__header button:enabled:not([aria-disabled='true']):hover {
+    color: var(--panel-text);
+    border-color: var(--panel-text);
     background: transparent;
 }
 
-.flags__submit input {
+.flags__submit__header button[aria-disabled='true'] {
+    cursor: default;
+}
+
+.flags__submit__header button:enabled[aria-disabled='true'] {
+    opacity: 0.6;
+}
+
+.submit__label {
+    font-size: 24px;
+}
+
+.flag__count {
+    font-size: 12px;
+    line-height: 12px;
+    opacity: 0.65;
+}
+
+.flags__submit textarea {
     display: block;
-    width: 570px;
-    height: 226px;
+    box-sizing: border-box;
+    width: 580px;
+    height: 228px;
     border-radius: 15px;
     border: none;
     margin: 0 auto;
+    background: var(--field-background);
+    color: var(--field-text);
     font-family: 'Montserrat';
     font-weight: 600;
     font-size: 24px;
-    padding-left: 8px;
+    padding: 8px;
+    resize: none;
+}
+
+:global(:root[data-theme='dark']) .flags__submit textarea {
+    box-shadow: inset 0 0 0 1px #967276;
 }
 
 .flags__table {
-    width: 1600px;
-    height: 500px;
+    width: 100%;
+    min-height: 0;
+    flex: 1;
     box-shadow: 0px 4px 8px 3px rgba(0, 0, 0, 0.25);
 }
 
@@ -116,7 +157,7 @@
 }
 
 .switch__graph {
-    background: #fff;
+    background: var(--action-background);
     border: none;
     border-radius: 15px;
     margin-left: 10px;
@@ -138,7 +179,11 @@
     margin-right: 2px;
 }
 
+.switch__graph svg path {
+    stroke: var(--accent);
+}
+
 .switch__graph:hover svg path {
-    stroke: #fff;
+    stroke: var(--panel-text);
     transition: all ease 0.3s;
 }

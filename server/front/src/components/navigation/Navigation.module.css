@@ -1,14 +1,23 @@
 .header {
-    background: rgba(14, 14, 14, 0.75);
+    background: var(--header-background);
 }
 
 .nav {
     display: flex;
     align-items: center;
+    min-height: 87px;
 }
 
-.logo {
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     margin-right: 60px;
+    color: var(--panel-text);
+    font-family: 'Montserrat', sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.15;
 }
 
 .nav__menu {
@@ -38,11 +47,11 @@
 }
 
 .nav__page {
-    color: #fff;
+    color: var(--panel-text);
 }
 
 .nav__page_active {
-    color:#C16767;
+    color: var(--accent);
 }
 
 .client__button {
@@ -51,9 +60,9 @@
     font-style: normal;
     font-weight: 600;
     font-size: 24px;
-    color: #fff;
+    color: var(--panel-text);
     background: none;
-    border: 3px solid #fff;
+    border: 3px solid var(--panel-text);
     border-radius: 15px;
     transition: all .2s ease;
     cursor: pointer;
@@ -70,31 +79,8 @@
     margin-right: 2px;
 }
 
-.client__button svg line {
-    stroke: #fff;
-    transition: all .2s ease;
-}
-
-.client__button svg path {
-    stroke: #fff;
-    transition: all .2s ease;
-}
-
-.client__button svg polyline {
-    stroke: #fff;
-    transition: all .2s ease;
-}
-
-.client__button:hover svg line {
-    stroke: #C16767;
-}
-
-.client__button:hover svg path {
-    stroke: #C16767;
-}
-
-.client__button:hover svg polyline {
-    stroke: #C16767;
+.client__button svg :is(line, path, polyline) {
+    stroke: currentColor;
 }
 
 .client__button div {
@@ -102,8 +88,8 @@
 }
 
 .client__button:hover {
-    color: #C16767;
-    border: 3px solid #C16767;
+    color: var(--accent);
+    border: 3px solid var(--accent);
 }
 
 .logout__button {
@@ -112,12 +98,12 @@
     font-style: normal;
     font-weight: 600;
     font-size: 24px;
-    color: #fff;
+    color: var(--panel-text);
     background: none;
     border: 0;
     cursor: pointer;
 }
 
 .nav__page:hover, .logout__button:hover {
-    color: #C16767;
+    color: var(--accent);
 }

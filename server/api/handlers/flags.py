@@ -1,4 +1,3 @@
-import importlib
 import re
 
 import asyncpg
@@ -6,6 +5,7 @@ from aiohttp import web
 
 import exceptions
 import models
+from script_log import log, script_context
 
 
 DISPLAY_COLUMNS = ('flag', 'sploit_name', 'team_name', 'create_dt', 'status_name', 'response')
@@ -33,11 +33,29 @@ async def get_flags(request: web.Request):
     )
 
 
-async def manual_submit_flag(request: web.Request):  # Нужно встроить валидаторы
-    user_data = await request.json()
-    farm_settings = request.app.get('settings')
+async def extract_manual_flags(request: web.Request) -> list[str]:
+    text = (await request.json()).get('flag')
+    regex = request.app['script_registry'].snapshot.settings.regex_flag_format
+    if not isinstance(text, str) or not text or not regex:
+        return []
 
-    flags = re.findall(farm_settings.regex_flag_format, user_data.get('flag'))
+    try:
+        pattern = re.compile(regex)
+    except (re.error, OverflowError):
+        return []
+
+    # Preserve extraction from a single capture group, as with re.findall.
+    group = 1 if pattern.groups == 1 else 0
+    return [flag for match in pattern.finditer(text) if (flag := match.group(group))]
+
+
+async def preview_manual_flags(request: web.Request):
+    flags = await extract_manual_flags(request)
+    return web.json_response({'status': 'ok', 'count': len(flags)})
+
+
+async def manual_submit_flag(request: web.Request):  # Нужно встроить валидаторы
+    flags = await extract_manual_flags(request)
 
     if not flags:
         raise exceptions.FlagsNotFound
@@ -81,14 +99,21 @@ async def submit_flags(request: web.Request):
 
     flags = list(map(lambda f: models.Flag(**f), flags))
 
-    validators = request.app['active_validators']
+    validators = request.app['script_registry'].snapshot.validators
 
     for validator in validators:
-        module = importlib.import_module('validators.' + validator.validator_name.split('.')[0])
-        flags = [
-            flag
-            async for flag in module.validate_flags(flags, request.app, validator.validator_params)
-        ]
+        version = validator.script
+        with script_context('validators', validator.name, version.content_hash if version else None):
+            if version is None:
+                log.error('Active validator is unavailable')
+                raise exceptions.ValidatorUnavailable
+            if validator.params_error is not None:
+                raise exceptions.ValidatorUnavailable
+            try:
+                flags = [flag async for flag in version.handler(flags, request.app, validator.config_for_call())]
+            except (Exception, SystemExit) as exc:
+                log.exception('Validator failed')
+                raise exceptions.ServerError from exc
 
     async with request.app['pool'].acquire() as conn:
         sq = '''insert into t_flags (flag, sploit_id, team_id)
@@ -116,7 +141,7 @@ async def get_info(request: web.Request):
         result_info['rounds_info'] = await conn.fetchval(
             'select get_round_statistics($1::int2, $2, $3);',
             sploit_id,
-            request.app['settings'].round_length,
+            request.app['script_registry'].snapshot.settings.round_length,
             count_rounds
         )
 

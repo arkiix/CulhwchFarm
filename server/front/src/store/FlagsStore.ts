@@ -97,8 +97,6 @@ export default class AuthStore {
                 this.getFlags();
                 this.getFlagsInfo();
             };
-        } catch (error: any) {
-            throw error.response;
         } finally {
             this.setSubmitFlagLoading(false);
         }
@@ -107,18 +105,14 @@ export default class AuthStore {
     async clearFlags() {
         this.setDeleteFlagsLoading(true);
         try {
-            let response = await FlagsService.delete_flags();
-            if (response.data.status === 'ok') {
-                this.getFlags();
-                this.getFlagsInfo();
-            };
+            const flagsResponse = await FlagsService.delete_flags();
+            if (flagsResponse?.data.status !== 'ok') throw new Error('Could not clear flags');
+            this.getFlags();
+            this.getFlagsInfo();
 
-            response = await FlagsService.delete_sploits();
-            if (response.data.status === 'ok') {
-                this.getSploits();
-            };
-        } catch (error: any) {
-            throw error.response;
+            const sploitsResponse = await FlagsService.delete_sploits();
+            if (sploitsResponse?.data.status !== 'ok') throw new Error('Could not clear exploits');
+            this.getSploits();
         } finally {
             this.setDeleteFlagsLoading(false);
         }

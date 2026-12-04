@@ -1,7 +1,16 @@
-# params: SYSTEM_URL, SYSTEM_TOKEN, TIMEOUT_QUERY
+from dataclasses import dataclass
+
 import requests
 
 from models import FlagSubmit, FlagStatus, Flag
+from script_params import ScriptParams
+
+
+@dataclass
+class Params(ScriptParams):
+    SYSTEM_URL: str
+    SYSTEM_TOKEN: str
+    TIMEOUT_QUERY: int = 5
 
 
 RESPONSES = {
@@ -17,28 +26,16 @@ def protocol_error(flags: list[Flag], error: str):
         yield FlagSubmit(flag.flag, FlagStatus.QUEUED, error)
 
 
-def submit_flags(flags: list[Flag], config):
-    system_url = config.get('SYSTEM_URL', None)
-    system_token = config.get('SYSTEM_TOKEN', None)
-    timeout_query = config.get('TIMEOUT_QUERY', 5)
-
-    if not system_url:
-        return protocol_error(flags, '[Settings] System url not set')
-
-    if not system_token:
-        return protocol_error(flags, '[Settings] System token not set')
-
-    system_url = system_url.strip()
+def submit_flags(flags: list[Flag], config: Params):
+    system_url = config.SYSTEM_URL.strip()
     if 'http://' not in system_url and 'https://' not in system_url:
         system_url = 'http://' + system_url
 
-    system_token = system_token.strip()
-
     r = requests.put(
         system_url,
-        headers={'X-Team-Token': system_token},
+        headers={'X-Team-Token': config.SYSTEM_TOKEN.strip()},
         json=[flag.flag for flag in flags],
-        timeout=int(timeout_query)
+        timeout=config.TIMEOUT_QUERY
     )
 
     response = r.json()

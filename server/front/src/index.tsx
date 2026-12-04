@@ -4,6 +4,9 @@ import App from './App';
 import { BrowserRouter } from "react-router-dom";
 import { AuthStore, FlagsStore, TeamsStore, SettingsStore } from './store';
 import { createContext } from 'react';
+import { initTheme } from './theme';
+
+initTheme();
 
 const root = ReactDOM.createRoot(
   document.getElementById('root') as HTMLElement

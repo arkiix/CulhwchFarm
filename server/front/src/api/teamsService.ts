@@ -20,17 +20,10 @@ export default class TeamsService {
         );
     };
 
-    static async add_team(data: IAddTeamData): Promise<AxiosResponse<IAddTeam>> {
+    static async add_teams(teams: IAddTeamData[]): Promise<AxiosResponse<IAddTeam>> {
         return await api.post<IAddTeam>(
             'teams',
-            {
-                'teams': [
-                    {
-                        'team_name': data.team_name,
-                        'team_ip': data.team_ip
-                    }
-                ]
-            }
+            { teams }
         );
     };
     
